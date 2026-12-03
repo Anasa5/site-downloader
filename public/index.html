@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site Downloader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#edf0f5; --card:#ffffff; --line:#d5dbe6; --ink:#101828; --muted:#5b667a;
+  --accent:#2447f5; --accent-ink:#ffffff; --accent-soft:#e6ebff;
+  --ok:#067647; --ok-soft:#e7f6ec; --warn:#b54708; --warn-soft:#fff4e5; --bad:#b42318; --bad-soft:#fdecea;
+  --sans:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+
+.top{max-width:980px;margin:0 auto;padding:18px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;letter-spacing:-.01em;font-size:1.05rem}
+.badge{font-size:.82rem;padding:4px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600}
+.badge.light{background:var(--warn-soft);color:var(--warn)}
+.badge.off{background:var(--bad-soft);color:var(--bad)}
+
+main{max-width:980px;margin:0 auto;padding:12px 20px 80px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h2{margin:0 0 4px;font-size:1.1rem;letter-spacing:-.01em}
+.card .sub{margin:0 0 16px;color:var(--muted);font-size:.94rem}
+
+.hero{padding:32px 26px 26px}
+.hero h1{margin:0 0 8px;font-size:clamp(1.8rem,4.6vw,2.7rem);line-height:1.08;letter-spacing:-.03em;font-weight:800;max-width:18ch}
+.hero p{margin:0 0 22px;color:var(--muted);max-width:56ch}
+.urlrow{display:flex;gap:10px;flex-wrap:wrap}
+.urlrow input[type=text]{flex:1 1 320px;min-width:0;padding:14px 16px;border:1.5px solid var(--line);border-radius:10px;font-size:1.05rem;background:#fbfcfe}
+.urlrow input[type=text]:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:13px 20px;border-radius:10px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft);filter:none}
+.btn.danger{background:var(--bad);border-color:var(--bad)}
+.btn.small{padding:7px 12px;font-size:.9rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.pwrow{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pwrow input{padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;min-width:220px}
+.notice{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:.95rem}
+.notice.warn{background:var(--warn-soft);color:var(--warn)}
+.notice.bad{background:var(--bad-soft);color:var(--bad)}
+.notice.ok{background:var(--ok-soft);color:var(--ok)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.chip span{display:block;padding:8px 14px;border:1.5px solid var(--line);border-radius:99px;font-weight:600;font-size:.92rem;background:#fff}
+.chip input:checked+span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
+.field input[type=number]{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fbfcfe}
+.field small{display:block;color:var(--muted);font-size:.8rem;margin-top:3px;line-height:1.35}
+
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 20px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.95rem;cursor:pointer}
+.check input{margin-top:4px;width:17px;height:17px;accent-color:var(--accent);flex:none}
+.check small{display:block;color:var(--muted);font-size:.8rem}
+.divider{height:1px;background:var(--line);margin:18px 0}
+h3{margin:0 0 8px;font-size:.98rem}
+textarea{width:100%;min-height:76px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:.85rem;background:#fbfcfe;resize:vertical}
+
+details.adv>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.adv>summary::before{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.adv[open]>summary::before{transform:rotate(45deg)}
+details.adv .body{margin-top:16px}
+
+.status{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.status strong{font-size:1.05rem}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.meter label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted);margin-bottom:5px}
+.meter label b{color:var(--ink);font-weight:600}
+.bar{height:10px;background:#e9edf5;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .25s}
+.bar.hot>i{background:#e08a00}
+.counts{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0;font-size:.92rem;color:var(--muted)}
+.counts b{color:var(--ink)}
+.current{font:.8rem/1.4 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:10px}
+.log{font:.78rem/1.55 var(--mono);background:#0f1a2e;color:#d6deef;border-radius:10px;padding:12px 14px;max-height:230px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.log .warn{color:#ffc46b}.log .error{color:#ff8f86}.log .info{color:#9bb4ff}.log .page{color:#d6deef}
+
+.resulthead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 200px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px}
+.tree{border:1px solid var(--line);border-radius:10px;max-height:480px;overflow:auto;padding:8px 6px;font:.84rem/1.45 var(--mono)}
+.tree details>summary,.tree .leaf{display:flex;gap:8px;align-items:center;padding:3px 8px;border-radius:6px;cursor:default}
+.tree details>summary{cursor:pointer}
+.tree details>summary:hover,.tree .leaf:hover{background:#f2f5fb}
+.tree .kids{margin-left:18px;border-left:1px solid var(--line);padding-left:6px}
+.tree input{accent-color:var(--accent);width:15px;height:15px;flex:none}
+.tree .name{font-weight:500}
+.tree .meta{color:var(--muted);font-family:var(--sans);font-size:.8rem;margin-left:auto;white-space:nowrap;padding-left:10px}
+.tree .ttl{color:var(--muted);font-family:var(--sans);font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.actionbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.actionbar .sum{color:var(--muted);font-size:.94rem}
+
+.done h2{font-size:1.25rem}
+.done .big{display:inline-block;text-decoration:none;margin:6px 0 4px}
+.notes{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:.93rem}
+.notes li{margin:3px 0}
+
+footer{max-width:980px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:.85rem}
+
+@media (max-width:720px){
+  .grid{grid-template-columns:1fr 1fr}
+  .checks{grid-template-columns:1fr}
+  .meters{grid-template-columns:1fr}
+  .card{padding:18px}
+}
+@media (max-width:460px){.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">Site Downloader</div>
+  <div id="modeBadge" class="badge">checking…</div>
+</div>
+
+<main>
+
+  <section class="card hero">
+    <h1>Download a public website and read its source.</h1>
+    <p>Paste an address. The tool follows the public pages, saves the HTML, CSS, JS and other files, and gives you one zip that opens offline.</p>
+    <div class="urlrow">
+      <input id="url" type="text" inputmode="url" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-label="Website address">
+      <button class="btn" id="btnScan" title="Lists every page it can find, so you can choose what to download">Scan pages first</button>
+      <button class="btn ghost" id="btnDownload">Download everything</button>
+    </div>
+    <div id="lightNote" class="notice warn" hidden></div>
+    <div id="topNotice" class="notice bad" hidden></div>
+  </section>
+
+  <section class="card" id="limitsCard">
+    <h2>Limits</h2>
+    <p class="sub">Big sites can have hundreds of pages and gigabytes of media. Set where it should stop.</p>
+    <div class="chips" role="radiogroup" aria-label="What to include">
+      <label class="chip"><input type="radio" name="preset" value="source"><span>Source code only</span></label>
+      <label class="chip"><input type="radio" name="preset" value="offline" checked><span>Looks the same offline</span></label>
+      <label class="chip"><input type="radio" name="preset" value="everything"><span>Everything</span></label>
+    </div>
+    <div class="grid">
+      <div class="field"><label for="maxPages">Max pages</label><input id="maxPages" type="number" min="1" value="100"><small>HTML pages only, not images or scripts.</small></div>
+      <div class="field"><label for="maxMB">Max total size (MB)</label><input id="maxMB" type="number" min="1" value="200"><small>It stops when the zip would pass this.</small></div>
+      <div class="field"><label for="maxDepth">Max depth</label><input id="maxDepth" type="number" min="0" max="50" value="5"><small>Link clicks away from the first page. 0 = first page only.</small></div>
+      <div class="field"><label for="maxFileMB">Max size per file (MB)</label><input id="maxFileMB" type="number" min="0.1" step="0.1" value="25"><small>Bigger single files are skipped.</small></div>
+      <div class="field"><label for="delayMs">Pause between requests (ms)</label><input id="delayMs" type="number" min="0" value="150"><small>Higher is gentler on the website.</small></div>
+      <div class="field"><label for="concurrency">Downloads at once</label><input id="concurrency" type="number" min="1" max="8" value="4"><small>Between 1 and 8.</small></div>
+    </div>
+  </section>
+
+  <section class="card" id="filterCard">
+    <details class="adv">
+      <summary>Filters and options</summary>
+      <div class="body">
+        <h3>Skip these file types</h3>
+        <div class="checks" id="skipChecks">
+          <label class="check"><input type="checkbox" data-skip="images"><span>Images<small>png, jpg, svg, ico…</small></span></label>
+          <label class="check"><input type="checkbox" data-skip="video"><span>Videos<small>mp4, webm, mov…</small></span></label>
+          <label class="check"><input type="checkbox" data-skip="audio"><span>Audio<small>mp3, wav, ogg…</small></span></label>
+          <label class="check"><input type="checkbox" data-skip="docs"><span>Documents<small>pdf, doc, xls, ppt…</small></span></label>
+          <label class="check"><input type="checkbox" data-skip="archives"><span>Archives and installers<small>zip, rar, exe, apk…</small></span></label>
+          <label class="check"><input type="checkbox" data-skip="fonts"><span>Fonts<small>woff, woff2, ttf…</small></span></label>
+        </div>
+        <div class="divider"></div>
+        <h3>Behavior</h3>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="downloadAssets" checked><span>Download CSS, JS and other files<small>Off = HTML pages only.</small></span></label>
+          <label class="check"><input type="checkbox" id="externalAssets" checked><span>Also fetch files from other domains<small>CDNs, Google Fonts and similar.</small></span></label>
+          <label class="check"><input type="checkbox" id="rewriteLinks" checked><span>Make links work offline<small>Off = every file is saved exactly as served.</small></span></label>
+          <label class="check"><input type="checkbox" id="useSitemap" checked><span>Use sitemap.xml to find more pages</span></label>
+          <label class="check"><input type="checkbox" id="subdomains"><span>Include subdomains<small>blog.example.com, docs.example.com…</small></span></label>
+          <label class="check"><input type="checkbox" id="respectRobots" checked><span>Respect robots.txt</span></label>
+          <label class="check"><input type="checkbox" id="skipSensitive" checked><span>Skip admin, login, account and cart pages</span></label>
+          <label class="check"><input type="checkbox" id="skipQueryPages" checked><span>Skip pages with a ?query<small>Avoids endless sort and filter variations.</small></span></label>
+        </div>
+        <div class="divider"></div>
+        <h3>Exclude addresses</h3>
+        <textarea id="exclude" placeholder="One rule per line. Examples:&#10;/blog/tag/*&#10;/en-us/&#10;.pdf"></textarea>
+        <small style="color:var(--muted)">A rule matches any address whose path contains the text. Use * as a wildcard.</small>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" id="progressCard" hidden>
+    <div class="status">
+      <strong id="statusText">Working…</strong>
+      <button class="btn danger small" id="btnStop">Stop</button>
+    </div>
+    <div class="meters">
+      <div class="meter"><label><span>Pages</span><b id="pagesTxt">0</b></label><div class="bar"><i id="pagesBar"></i></div></div>
+      <div class="meter"><label><span>Size</span><b id="sizeTxt">0 MB</b></label><div class="bar" id="sizeBarWrap"><i id="sizeBar"></i></div></div>
+    </div>
+    <div class="counts">
+      <span>Files <b id="cFiles">0</b></span>
+      <span>Waiting <b id="cQueued">0</b></span>
+      <span>Skipped <b id="cSkipped">0</b></span>
+      <span>Errors <b id="cErrors">0</b></span>
+      <span>Time <b id="cTime">0s</b></span>
+    </div>
+    <div class="current" id="current"></div>
+    <div class="log" id="log" aria-live="off"></div>
+  </section>
+
+  <section class="card" id="scanCard" hidden>
+    <div class="resulthead">
+      <div>
+        <h2 id="scanTitle">Pages found</h2>
+        <p class="sub" id="scanSub" style="margin:0"></p>
+      </div>
+    </div>
+    <div class="tools">
+      <input type="search" id="filterText" placeholder="Filter by address or title" aria-label="Filter pages">
+      <button class="btn ghost small" id="selAll">Select all</button>
+      <button class="btn ghost small" id="selNone">Select none</button>
+      <button class="btn ghost small" id="btnCopyUrls" title="Copy selected page URLs">Copy URLs</button>
+    </div>
+    <div class="tree" id="tree"></div>
+    <div class="actionbar">
+      <span class="sum" id="selSum"></span>
+      <button class="btn" id="btnDlSel">Download selected pages</button>
+    </div>
+  </section>
+
+  <section class="card done" id="doneCard" hidden>
+    <h2 id="doneTitle">Done</h2>
+    <p class="sub" id="doneSub" style="margin:0 0 8px"></p>
+    <a class="btn big" id="zipLink" href="#" download>Download the zip</a>
+    <ul class="notes" id="doneNotes"></ul>
+  </section>
+
+</main>
+
+<footer>
+  Only public pages are fetched: the tool sends no cookies and never logs in. Use it on sites you are allowed to copy, and keep the pause between requests polite.
+  The zip includes <code>_download-report.html</code> with everything that was saved or skipped.
+</footer>
+
+<script src="engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fmt = SiteEngine.fmtBytes;
+
+  let MODE = null;            // 'full' | 'light'
+  let runToken = 0;
+  let cancelFlag = false;
+  let currentJob = null;
+  let foundItems = [];
+  let lastStats = null;
+  let lastBlobUrl = null;
+  let jsZipPromise = null;
+  let elapsedTimer = null;
+  let runStartedAt = 0;
+
+  /* ---------------- tiny helpers ---------------- */
+  function showTop(msg, kind) {
+    const el = $('#topNotice');
+    el.className = 'notice ' + (kind || 'bad');
+    el.textContent = msg; el.hidden = !msg;
+  }
+  async function api(path, opt) {
+    opt = opt || {};
+    const r = await fetch(path, Object.assign({}, opt, { headers: Object.assign({ 'content-type': 'application/json' }, opt.headers || {}) }));
+    let data = null; try { data = await r.json(); } catch (e) { /* not json */ }
+    if (!r.ok) throw new Error((data && data.error) || ('The server answered ' + r.status + '.'));
+    return data;
+  }
+  function normalizeUrl(v) {
+    v = v.trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { return new URL(v).href; } catch (e) { return ''; }
+  }
+
+  /* ---------------- presets ---------------- */
+  function applyPreset(name) {
+    const p = SiteEngine.PRESETS[name];
+    document.querySelectorAll('[data-skip]').forEach((cb) => { cb.checked = !!p[cb.dataset.skip]; });
+  }
+  document.querySelectorAll('input[name=preset]').forEach((r) => r.addEventListener('change', () => applyPreset(r.value)));
+  document.querySelectorAll('[data-skip]').forEach((cb) => cb.addEventListener('change', () => {
+    document.querySelectorAll('input[name=preset]').forEach((r) => { r.checked = false; });
+  }));
+  applyPreset('offline');
+
+  function readOptions() {
+    const skip = {};
+    document.querySelectorAll('[data-skip]').forEach((cb) => { skip[cb.dataset.skip] = cb.checked; });
+    const n = (id) => Number($('#' + id).value);
+    return {
+      startUrl: normalizeUrl($('#url').value),
+      maxPages: n('maxPages'), maxMB: n('maxMB'), maxDepth: n('maxDepth'), maxFileMB: n('maxFileMB'),
+      delayMs: n('delayMs'), concurrency: n('concurrency'),
+      skip: skip,
+      downloadAssets: $('#downloadAssets').checked, externalAssets: $('#externalAssets').checked,
+      rewriteLinks: $('#rewriteLinks').checked, useSitemap: $('#useSitemap').checked,
+      subdomains: $('#subdomains').checked, respectRobots: $('#respectRobots').checked,
+      skipSensitive: $('#skipSensitive').checked, skipQueryPages: $('#skipQueryPages').checked,
+      exclude: $('#exclude').value.split('\n').map((s) => s.trim()).filter(Boolean),
+    };
+  }
+
+  /* ---------------- progress UI ---------------- */
+  function fmtTime(ms) {
+    const s = Math.round(ms / 1000);
+    return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+  }
+  function updateProgress(st, current) {
+    if (!st || st.pages === undefined) return;
+    lastStats = st;
+    const maxP = st.maxPages || 1; const maxB = st.maxBytes || 1;
+    $('#pagesTxt').textContent = st.pages + ' / ' + maxP;
+    $('#pagesBar').style.width = Math.min(100, (st.pages / maxP) * 100) + '%';
+    $('#sizeTxt').textContent = fmt(st.bytes) + ' / ' + fmt(maxB);
+    $('#sizeBar').style.width = Math.min(100, (st.bytes / maxB) * 100) + '%';
+    $('#sizeBarWrap').classList.toggle('hot', st.bytes / maxB > 0.8);
+    $('#cFiles').textContent = st.files;
+    $('#cQueued').textContent = st.queued;
+    $('#cSkipped').textContent = st.skipped;
+    $('#cErrors').textContent = st.errors;
+    $('#cTime').textContent = fmtTime(st.elapsedMs || 0);
+    if (current !== undefined) $('#current').textContent = current;
+  }
+  function addLog(level, msg) {
+    const log = $('#log');
+    const line = document.createElement('div');
+    line.className = level || 'page';
+    line.textContent = msg;
+    log.appendChild(line);
+    while (log.childNodes.length > 400) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+  function handleEvent(e) {
+    if (e.type === 'progress') updateProgress(e.stats, e.current);
+    else if (e.type === 'log') addLog(e.level, e.msg);
+    else if (e.type === 'found') { e.item.sel = true; foundItems.push(e.item); $('#statusText').textContent = 'Scanning… ' + foundItems.length + ' pages found'; }
+  }
+
+  function setRunning(mode) {
+    showTop('');
+    $('#progressCard').hidden = false;
+    $('#scanCard').hidden = mode === 'scan' ? true : $('#scanCard').hidden;
+    $('#doneCard').hidden = true;
+    $('#log').textContent = '';
+    $('#current').textContent = '';
+    $('#statusText').textContent = mode === 'scan' ? 'Scanning…' : 'Downloading…';
+    $('#btnStop').disabled = false;
+    $('#btnStop').textContent = 'Stop';
+    ['btnScan', 'btnDownload', 'btnDlSel'].forEach((id) => { $('#' + id).disabled = true; });
+    runStartedAt = Date.now();
+    if (elapsedTimer) clearInterval(elapsedTimer);
+    elapsedTimer = setInterval(() => { $('#cTime').textContent = fmtTime(Date.now() - runStartedAt); }, 1000);
+    updateProgress({ pages: 0, files: 0, bytes: 0, skipped: 0, errors: 0, queued: 0, maxPages: Number($('#maxPages').value) || 100, maxBytes: (Number($('#maxMB').value) || 200) * 1048576, elapsedMs: 0 }, '');
+    $('#progressCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function setIdle() {
+    if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+    ['btnScan', 'btnDownload', 'btnDlSel'].forEach((id) => { $('#' + id).disabled = false; });
+    $('#btnStop').disabled = true;
+    refreshSelection();
+  }
+
+  /* ---------------- finishing ---------------- */
+  function finish(mode, status, result, error, dl) {
+    setIdle();
+    $('#statusText').textContent = status === 'cancelled' ? 'Stopped' : status === 'error' ? 'Stopped by an error' : 'Finished';
+    if (error) showTop(error, 'bad');
+    if (mode === 'scan') {
+      if (!foundItems.length) { showTop('No pages were found. Check the address, or try turning off "Respect robots.txt".', 'bad'); return; }
+      buildTree();
+      $('#scanCard').hidden = false;
+      const total = foundItems.reduce((a, i) => a + i.bytes, 0);
+      $('#scanTitle').textContent = foundItems.length + ' pages found';
+      $('#scanSub').textContent = 'HTML alone is ' + fmt(total) + '. CSS, scripts and images add more. Untick what you do not need.';
+      refreshSelection();
+      $('#scanCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    const st = (result && result.stats) || lastStats || {};
+    $('#doneCard').hidden = false;
+    $('#doneTitle').textContent = st.pages ? 'Saved ' + st.pages + ' pages' : 'Nothing was saved';
+    $('#doneSub').textContent = st.pages ? (st.files + ' files, ' + fmt(st.bytes) + ' before zipping.') : '';
+    const link = $('#zipLink');
+    if (dl && st.pages) {
+      link.hidden = false; link.href = dl.href;
+      link.setAttribute('download', dl.name || '');
+      link.textContent = 'Download the zip (' + fmt(dl.size) + ')';
+    } else { link.hidden = true; }
+    const notes = [];
+    const why = result && result.stopReason;
+    if (status === 'cancelled') notes.push('You stopped it. The zip holds what was saved so far.');
+    if (why === 'pages') notes.push('It reached the page limit and more pages exist. Raise "Max pages" to get them.');
+    if (why === 'size') notes.push('It reached the size limit. Raise "Max total size" or skip more file types.');
+    if (result && result.limitHit && result.limitHit.depth) notes.push('Some pages were deeper than "Max depth" and were not followed.');
+    if (st.errors) notes.push(st.errors + ' files failed to download. The report inside the zip lists them.');
+    if (st.skipped) notes.push(st.skipped + ' items were skipped by your filters or limits. The report lists them.');
+    if (why === 'complete' && !notes.length) notes.push('Every reachable public page inside your limits was saved.');
+    notes.push('Open index.html inside the unzipped folder to browse the copy. _download-report.html shows what happened.');
+    $('#doneNotes').innerHTML = '';
+    notes.forEach((t) => { const li = document.createElement('li'); li.textContent = t; $('#doneNotes').appendChild(li); });
+    $('#doneCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function fail(msg) { setIdle(); $('#statusText').textContent = 'Could not finish'; showTop(msg, 'bad'); }
+
+  /* ---------------- FULL mode: the server does the work ---------------- */
+  async function runFull(mode, options, selected, token) {
+    try {
+      const created = await api('/api/jobs', { method: 'POST', body: JSON.stringify({ mode: mode, options: options, selected: selected }) });
+      const id = created.id;
+      currentJob = { cancel: () => api('/api/jobs/' + id + '/cancel', { method: 'POST' }) };
+      let li = 0; let fi = 0; let bad = 0;
+      for (;;) {
+        if (token !== runToken) return;
+        let r;
+        try { r = await api('/api/jobs/' + id + '?since=' + li + '&foundSince=' + fi); bad = 0; }
+        catch (e) { if (++bad > 6) throw e; await sleep(1200); continue; }
+        li = r.logNext; fi = r.foundNext;
+        r.logs.forEach((l) => handleEvent({ type: 'log', level: l.level, msg: l.msg }));
+        r.found.forEach((f) => handleEvent({ type: 'found', item: f }));
+        handleEvent({ type: 'progress', stats: r.stats, current: r.current });
+        if (r.status !== 'running') {
+          const dl = r.zipReady ? { href: '/api/jobs/' + id + '/zip', size: r.zipSize } : null;
+          finish(mode, r.status, r.result, r.error, dl);
+          return;
+        }
+        await sleep(700);
+      }
+    } catch (e) { fail(e.message); }
+  }
+
+  /* ---------------- LIGHT mode: the browser crawls, the server fetches one URL at a time ---------------- */
+  async function lightFetch(url, f) {
+    f = f || {};
+    let lastErr = 'request failed';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 45000);
+        const q = '/api/fetch?url=' + encodeURIComponent(url) + (f.rejectMime && f.rejectMime.length ? '&rej=' + encodeURIComponent(f.rejectMime.join(',')) : '');
+        const r = await fetch(q, { signal: ctl.signal });
+        clearTimeout(timer);
+        if (!r.ok) { lastErr = 'server answered ' + r.status; continue; }
+        const err = r.headers.get('x-error');
+        if (err) return { error: decodeURIComponent(err) };
+        if (r.headers.get('x-too-big') === '1') return { tooBig: true };
+        if (r.headers.get('x-skipped-type') === '1') return { skippedType: true };
+        const buf = new Uint8Array(await r.arrayBuffer());
+        return {
+          status: Number(r.headers.get('x-status')) || 0,
+          finalUrl: r.headers.get('x-final-url') || url,
+          contentType: decodeURIComponent(r.headers.get('x-ct') || ''),
+          body: buf,
+        };
+      } catch (e) {
+        if (e.fatal) throw e;
+        lastErr = e.name === 'AbortError' ? 'timed out' : (e.message || 'network error');
+      }
+    }
+    return { error: lastErr };
+  }
+
+  async function runLight(mode, options, selected, token) {
+    if (mode === 'download' && typeof JSZip === 'undefined' && jsZipPromise) {
+      try { await jsZipPromise; } catch (e) { /* handled below */ }
+    }
+    if (mode === 'download' && typeof JSZip === 'undefined') { fail('The zip library could not load. Check your internet connection and reload.'); return; }
+    const zip = mode === 'download' ? new JSZip() : null;
+    cancelFlag = false;
+    currentJob = { cancel: () => { cancelFlag = true; return Promise.resolve(); } };
+    const io = {
+      fetch: lightFetch,
+      save: (p, b) => { zip.file(p, b, { binary: true }); },
+      emit: (e) => { if (token === runToken) handleEvent(e); },
+      isCancelled: () => cancelFlag,
+    };
+    try {
+      const o = Object.assign({}, options, { mode: mode, selected: selected });
+      const result = await SiteEngine.crawl(o, io);
+      let dl = null;
+      if (zip && result.stats.pages > 0) {
+        $('#statusText').textContent = 'Packing the zip…';
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }, (m) => {
+          $('#statusText').textContent = 'Packing the zip… ' + Math.round(m.percent) + '%';
+        });
+        if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+        lastBlobUrl = URL.createObjectURL(blob);
+        let host = 'website'; try { host = new URL(options.startUrl).hostname.replace(/[^a-z0-9.-]/gi, '_'); } catch (e) { /* ignore */ }
+        dl = { href: lastBlobUrl, size: blob.size, name: host + '-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.zip' };
+      }
+      if (token === runToken) finish(mode, cancelFlag ? 'cancelled' : 'done', result, null, dl);
+    } catch (e) { if (token === runToken) fail(e.message); }
+  }
+
+  /* ---------------- start ---------------- */
+  function begin(mode, selected) {
+    const options = readOptions();
+    if (!options.startUrl) { showTop('Enter a website address first, for example https://example.com', 'bad'); $('#url').focus(); return; }
+    if (mode === 'scan') foundItems = [];
+    runToken++;
+    setRunning(mode);
+    if (MODE === 'light') runLight(mode, options, selected, runToken);
+    else runFull(mode, options, selected, runToken);
+  }
+  $('#btnScan').addEventListener('click', () => begin('scan', null));
+  $('#btnDownload').addEventListener('click', () => begin('download', null));
+  $('#url').addEventListener('keydown', (e) => { if (e.key === 'Enter') begin('scan', null); });
+  $('#btnDlSel').addEventListener('click', () => {
+    const sel = foundItems.filter((i) => i.sel).map((i) => i.url);
+    if (!sel.length) return;
+    begin('download', sel);
+  });
+  $('#btnStop').addEventListener('click', async () => {
+    $('#btnStop').disabled = true; $('#btnStop').textContent = 'Stopping…';
+    try { if (currentJob) await currentJob.cancel(); } catch (e) { /* ignore */ }
+  });
+
+  /* ---------------- page tree (the scan results) ---------------- */
+  let nodes = [];
+  function buildTree() {
+    const root = { name: '', children: new Map(), idxs: [], own: null };
+    const hosts = new Set(foundItems.map((i) => new URL(i.url).host));
+    foundItems.forEach((it, idx) => {
+      const u = new URL(it.url);
+      const segs = u.pathname.split('/').filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+      if (u.search) segs.push(u.search);
+      if (hosts.size > 1) segs.unshift(u.host);
+      let node = root; node.idxs.push(idx);
+      segs.forEach((s) => {
+        if (!node.children.has(s)) node.children.set(s, { name: s, children: new Map(), idxs: [], own: null });
+        node = node.children.get(s); node.idxs.push(idx);
+      });
+      if (node === root) root.own = idx; else node.own = idx;
+    });
+    nodes = [];
+    const tree = $('#tree'); tree.textContent = '';
+    if (root.own !== null) tree.appendChild(leafRow({ name: '/ (home page)', idxs: [root.own], own: root.own, children: new Map() }));
+    renderChildren(root, tree, 0);
+    refreshSelection();
+  }
+  function checkbox(node) {
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+    cb.addEventListener('click', (e) => e.stopPropagation());
+    cb.addEventListener('change', () => { node.idxs.forEach((i) => { foundItems[i].sel = cb.checked; }); refreshSelection(); });
+    node.cb = cb; nodes.push(node);
+    return cb;
+  }
+  function span(cls, text, title) { const s = document.createElement('span'); s.className = cls; s.textContent = text; if (title) s.title = title; return s; }
+  function leafRow(node) {
+    const it = foundItems[node.own];
+    const row = document.createElement('div'); row.className = 'leaf'; row.dataset.q = (it.url + ' ' + (it.title || '')).toLowerCase();
+    row.appendChild(checkbox(node));
+    row.appendChild(span('name', node.name));
+    if (it.title) row.appendChild(span('ttl', it.title, it.title));
+    row.appendChild(span('meta', fmt(it.bytes)));
+    return row;
+  }
+  function renderChildren(parent, container, depth) {
+    Array.from(parent.children.values()).sort((a, b) => a.name.localeCompare(b.name)).forEach((k) => {
+      if (k.children.size) {
+        const d = document.createElement('details'); if (depth < 1) d.open = true;
+        const s = document.createElement('summary');
+        s.appendChild(checkbox(k));
+        s.appendChild(span('name', k.name + '/'));
+        if (k.own !== null && foundItems[k.own].title) s.appendChild(span('ttl', foundItems[k.own].title));
+        s.appendChild(span('meta', k.idxs.length + (k.idxs.length === 1 ? ' page' : ' pages')));
+        d.appendChild(s);
+        const inner = document.createElement('div'); inner.className = 'kids';
+        if (k.own !== null) {
+          const it = foundItems[k.own];
+          const row = document.createElement('div'); row.className = 'leaf'; row.dataset.q = (it.url + ' ' + (it.title || '')).toLowerCase();
+          const own = { name: '(this page)', idxs: [k.own], own: k.own, children: new Map() };
+          row.appendChild(checkbox(own)); row.appendChild(span('name', '(this page)')); row.appendChild(span('meta', fmt(it.bytes)));
+          inner.appendChild(row);
+        }
+        renderChildren(k, inner, depth + 1);
+        d.appendChild(inner); container.appendChild(d);
+      } else {
+        container.appendChild(leafRow(k));
+      }
+    });
+  }
+  function refreshSelection() {
+    nodes.forEach((n) => {
+      let c = 0; for (let i = 0; i < n.idxs.length; i++) if (foundItems[n.idxs[i]].sel) c++;
+      n.cb.checked = c === n.idxs.length; n.cb.indeterminate = c > 0 && c < n.idxs.length;
+    });
+    const sel = foundItems.filter((i) => i.sel);
+    const bytes = sel.reduce((a, i) => a + i.bytes, 0);
+    $('#selSum').textContent = sel.length + ' of ' + foundItems.length + ' pages selected (' + fmt(bytes) + ' of HTML)';
+    $('#btnDlSel').textContent = 'Download ' + sel.length + ' selected page' + (sel.length === 1 ? '' : 's');
+    if ($('#btnScan').disabled === false) $('#btnDlSel').disabled = sel.length === 0;
+  }
+  function matching() {
+    const q = $('#filterText').value.trim().toLowerCase();
+    return foundItems.filter((i) => !q || (i.url + ' ' + (i.title || '')).toLowerCase().indexOf(q) >= 0);
+  }
+  $('#selAll').addEventListener('click', () => { matching().forEach((i) => { i.sel = true; }); refreshSelection(); });
+  $('#selNone').addEventListener('click', () => { matching().forEach((i) => { i.sel = false; }); refreshSelection(); });
+  $('#btnCopyUrls').addEventListener('click', async () => {
+    const urls = foundItems.filter((i) => i.sel).map((i) => i.url).join('\n');
+    if (!urls) return;
+    const btn = $('#btnCopyUrls');
+    try {
+      await navigator.clipboard.writeText(urls);
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy URLs'; }, 1500);
+    } catch (e) {
+      showTop('Could not copy to clipboard.', 'warn');
+    }
+  });
+  $('#filterText').addEventListener('input', () => {
+    const q = $('#filterText').value.trim().toLowerCase();
+    document.querySelectorAll('#tree .leaf').forEach((r) => { r.hidden = !!q && r.dataset.q.indexOf(q) < 0; });
+    Array.from(document.querySelectorAll('#tree details')).reverse().forEach((d) => {
+      d.hidden = !!q && !d.querySelector('.leaf:not([hidden])');
+      if (q && !d.hidden) d.open = true;
+    });
+  });
+
+  /* ---------------- startup ---------------- */
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  (async function init() {
+    const badge = $('#modeBadge');
+    try {
+      const r = await fetch('/api/health'); const h = await r.json();
+      MODE = h.mode;
+      if (MODE === 'light') {
+        const plat = h.platform ? h.platform.charAt(0).toUpperCase() + h.platform.slice(1) : 'Serverless';
+        badge.textContent = 'Light mode (' + plat + ')'; badge.className = 'badge light';
+        const note = $('#lightNote'); note.hidden = false;
+        note.textContent = 'This copy runs on ' + plat + ', so your browser does the crawling and builds the zip in memory. It works best for sites up to about 50 pages and 100 MB. For bigger sites, use the Render / Node version.';
+        $('#maxPages').value = 50; $('#maxMB').value = 100; $('#concurrency').value = 3; $('#delayMs').value = 100; $('#maxFileMB').value = 4;
+        $('#maxFileMB').max = 4;
+        $('#maxFileMB').nextElementSibling.textContent = 'Light mode can fetch files up to 4 MB.';
+        jsZipPromise = loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')
+          .catch(() => loadScript('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'));
+      } else {
+        badge.textContent = 'Full mode: big sites OK'; badge.className = 'badge';
+        if (h.caps) { $('#maxPages').max = h.caps.maxPages; $('#maxMB').max = h.caps.maxMB; }
+      }
+
+      const qp = new URLSearchParams(location.search);
+      const qUrl = qp.get('url');
+      if (qUrl) {
+        $('#url').value = qUrl;
+        const auto = qp.get('auto');
+        if (auto === 'scan' || auto === '1') begin('scan', null);
+        else if (auto === 'download') begin('download', null);
+      }
+    } catch (e) {
+      badge.textContent = 'Server not reachable'; badge.className = 'badge off';
+      showTop('Cannot reach the server. If you opened this file directly, start it with "node render-server.js" and visit http://localhost:3000 instead.', 'bad');
+      ['btnScan', 'btnDownload'].forEach((id) => { $('#' + id).disabled = true; });
+    }
+  })();
+})();
+</script>
+</body>
+</html>

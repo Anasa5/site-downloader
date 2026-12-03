@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: site-downloader
+    runtime: node
+    plan: free
+    buildCommand: echo "nothing to build"
+    startCommand: node render-server.js
+    healthCheckPath: /health
+    envVars:
+      - key: DOWNLOADER_KEY
+        sync: false        # set this in the Render dashboard to match Bob's x-api-key
+      - key: MAX_PAGES_CAP
+        value: "5000"
+      - key: MAX_MB_CAP
+        value: "1024"
