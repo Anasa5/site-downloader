@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Download the public pages of a website as a zip, to study its source code.",
   "private": true,
+  "main": "render-server.js",
   "scripts": {
     "start": "node render-server.js"
   },
